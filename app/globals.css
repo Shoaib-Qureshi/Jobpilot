@@ -1,0 +1,111 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0d10;
+  --panel: #13171c;
+  --line: #28313a;
+  --text: #f4f6f8;
+  --muted: #9ca8b4;
+  --accent: #8cf0c2;
+  --accent-ink: #082118;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at 20% 0%, #173229 0, transparent 32rem), var(--bg);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button, input { font: inherit; }
+button:disabled { cursor: wait; opacity: .7; }
+.page { min-height: 100vh; padding: 32px; }
+.centered { display: grid; place-items: center; }
+
+.card {
+  width: min(100%, 760px);
+  padding: clamp(28px, 6vw, 64px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 35%);
+}
+
+.hero h1, .setup h1 {
+  margin: 14px 0;
+  font-size: clamp(2rem, 6vw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+
+.setup h1 { font-size: clamp(2rem, 5vw, 3rem); }
+.hero p, .setup p { color: var(--muted); font-size: 1.08rem; line-height: 1.7; }
+.eyebrow { color: var(--accent); font-size: .75rem; font-weight: 800; letter-spacing: .18em; }
+
+.button {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 13px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.field { display: grid; gap: 8px; margin-top: 24px; }
+.field input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+  background: #0c1014;
+  color: var(--text);
+}
+.field input:focus { border-color: var(--accent); }
+.error { color: #ffaaa3 !important; }
+.steps { display: grid; gap: 12px; margin: 30px 0 0; padding: 0; list-style: none; }
+.steps li { padding: 18px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); }
+.steps strong { display: block; margin-bottom: 5px; color: var(--text); }
+
+.setup-page { width: min(1180px, 100%); margin: 0 auto; padding-block: 64px; }
+.setup-header { max-width: 760px; margin-bottom: 42px; }
+.setup-header h1 { margin: 14px 0; font-size: clamp(2.6rem, 7vw, 5.4rem); line-height: .95; letter-spacing: -.055em; }
+.setup-header p, .panel-heading p { color: var(--muted); line-height: 1.65; }
+.setup-grid { display: grid; gap: 20px; }
+.setup-panel { padding: clamp(22px, 4vw, 40px); border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
+.panel-heading { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 24px; }
+.panel-heading h2, .config-error h2 { margin: 0 0 6px; font-size: 1.4rem; }
+.panel-heading p, .config-error p { margin: 0; }
+.step-number { display: grid; place-items: center; min-width: 42px; height: 42px; border: 1px solid #3f5d50; border-radius: 50%; color: var(--accent); font-size: .78rem; font-weight: 800; }
+.form-grid { display: grid; gap: 16px; }
+.form-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.profile-form .field { margin-top: 16px; }
+.field span, legend { color: #c9d1d8; font-size: .86rem; font-weight: 700; }
+.upload-field { display: grid; gap: 10px; padding: 22px; border: 1px dashed #466256; border-radius: 14px; color: var(--muted); }
+.upload-field input { max-width: 100%; }
+.resume-status { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 18px; padding: 14px 16px; border-radius: 10px; background: #10251d; color: var(--accent); }
+.resume-status span { color: #a9c8ba; }
+.success { color: var(--accent) !important; }
+fieldset { margin: 24px 0 8px; padding: 0; border: 0; }
+.checks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.check { display: inline-flex; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); }
+.check input { accent-color: var(--accent); }
+.muted-panel { opacity: .62; }
+.config-error { max-width: 760px; border-color: #724e49; }
+.config-error code { color: var(--accent); }
+.link-instructions { padding: 18px; border-radius: 12px; background: #0c1014; }
+.link-instructions p { margin-top: 0; color: var(--muted); }
+.link-instructions code { display: block; overflow-wrap: anywhere; color: var(--accent); font-size: 1rem; }
+
+@media (max-width: 720px) {
+  .page { padding: 22px; }
+  .setup-page { padding-block: 42px; }
+  .form-grid.two, .form-grid.three { grid-template-columns: 1fr; }
+  .resume-status { flex-direction: column; }
+}

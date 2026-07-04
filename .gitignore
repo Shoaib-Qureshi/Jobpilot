@@ -1,0 +1,10 @@
+node_modules
+.next
+.vercel
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+npm-debug.log*
+im-thinking-of-an-fluffy-sphinx.md
+*.tmp.mjs

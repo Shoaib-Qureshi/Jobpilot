@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(npm run typecheck)",
+      "PowerShell(npm run build)",
+      "PowerShell(npm run dev)",
+      "PowerShell(npm run telegram:poll)",
+      "PowerShell(try { $r = Invoke-RestMethod -Uri \"http://localhost:3000/api/health\" -TimeoutSec 15; Write-Output \"HEALTH: $\\($r | ConvertTo-Json -Compress\\)\" } catch { Write-Output \"HEALTH ERROR: $\\($_.Exception.Message\\)\" })",
+      "PowerShell(node --env-file=.env.local \"C:\\\\Users\\\\shoai\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-shoai-Downloads-Personal-files-Personal-files-Job\\\\58921da8-0e06-4d67-9947-02a126ef8e29\\\\scratchpad\\\\insert-test-job.mjs\")",
+      "WebSearch",
+      "PowerShell(npm install nodemailer)",
+      "PowerShell(npm install -D @types/nodemailer)",
+      "PowerShell(node --env-file=.env.local \"C:\\\\Users\\\\shoai\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-shoai-Downloads-Personal-files-Personal-files-Job\\\\58921da8-0e06-4d67-9947-02a126ef8e29\\\\scratchpad\\\\smtp-test.mjs\")",
+      "PowerShell(Copy-Item \"C:\\\\Users\\\\shoai\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-shoai-Downloads-Personal-files-Personal-files-Job\\\\58921da8-0e06-4d67-9947-02a126ef8e29\\\\scratchpad\\\\smtp-test.mjs\" \".\\\\smtp-test.tmp.mjs\")",
+      "PowerShell(node --env-file=.env.local .\\\\smtp-test.tmp.mjs)",
+      "PowerShell(npm install imapflow)"
+    ]
+  }
+}
