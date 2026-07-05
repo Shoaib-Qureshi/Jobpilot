@@ -13,7 +13,11 @@
       "PowerShell(node --env-file=.env.local \"C:\\\\Users\\\\shoai\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-shoai-Downloads-Personal-files-Personal-files-Job\\\\58921da8-0e06-4d67-9947-02a126ef8e29\\\\scratchpad\\\\smtp-test.mjs\")",
       "PowerShell(Copy-Item \"C:\\\\Users\\\\shoai\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-shoai-Downloads-Personal-files-Personal-files-Job\\\\58921da8-0e06-4d67-9947-02a126ef8e29\\\\scratchpad\\\\smtp-test.mjs\" \".\\\\smtp-test.tmp.mjs\")",
       "PowerShell(node --env-file=.env.local .\\\\smtp-test.tmp.mjs)",
-      "PowerShell(npm install imapflow)"
+      "PowerShell(npm install imapflow)",
+      "PowerShell(git rm --cached next.config.mjs --quiet)",
+      "PowerShell(git remote add origin https://github.com/Shoaib-Qureshi/Jobpilot.git)",
+      "PowerShell(git push -u origin main)",
+      "PowerShell(try { $h = Invoke-RestMethod -Uri \"https://jobpilot-three-rho.vercel.app/api/health\" -TimeoutSec 30; Write-Output \"HEALTH: $\\($h | ConvertTo-Json -Compress\\)\" } catch { Write-Output \"HEALTH FAILED: $\\($_.Exception.Message\\)\" })"
     ]
   }
 }
