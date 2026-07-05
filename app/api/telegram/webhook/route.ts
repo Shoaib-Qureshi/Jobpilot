@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import {
   applicationSubject,
   deliverPortal,
@@ -7,6 +7,7 @@ import {
 } from "@/lib/delivery";
 import { discoverHiringEmail } from "@/lib/email-discovery";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { runScan } from "@/lib/scan";
 import { generateTailoredApplication } from "@/lib/tailoring";
 import {
   answerCallback,
@@ -39,6 +40,40 @@ function authorized(request: NextRequest): boolean {
   return Boolean(expected && supplied && supplied === expected);
 }
 
+async function linkedChatId(): Promise<string | null> {
+  const { data } = await getSupabaseAdmin()
+    .from("profile")
+    .select("telegram_chat_id")
+    .eq("id", 1)
+    .single();
+  return data?.telegram_chat_id ?? null;
+}
+
+// /scan — run the full job hunt on demand. Telegram needs a fast webhook
+// response, so the pipeline runs after the reply via after(); results and the
+// digest arrive as separate messages when done.
+async function handleScanCommand(update: TelegramUpdate) {
+  const message = update.message;
+  if (!message?.text) return false;
+  const command = message.text.trim().split(/\s+/)[0]?.toLowerCase();
+  if (command !== "/scan") return false;
+  const chatId = String(message.chat.id);
+  if (await linkedChatId() !== chatId) {
+    await sendText(chatId, "This chat is not linked to JobPilot.");
+    return true;
+  }
+  await sendText(chatId, "🔎 Scanning all sources now — matches will arrive here in a minute or two…");
+  after(async () => {
+    try {
+      await runScan();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "unknown error";
+      await sendText(chatId, `⚠️ Scan failed — ${reason}`).catch(() => undefined);
+    }
+  });
+  return true;
+}
+
 async function handleStart(update: TelegramUpdate) {
   const message = update.message;
   if (!message?.text?.startsWith("/start")) return false;
@@ -47,7 +82,11 @@ async function handleStart(update: TelegramUpdate) {
   const expectedCode = process.env.TELEGRAM_LINK_CODE;
 
   if (!expectedCode || code !== expectedCode) {
-    await sendText(chatId, "Link code invalid. Open JobPilot setup and try again.");
+    if (await linkedChatId() === chatId) {
+      await sendText(chatId, "✅ Already linked. Send /scan to hunt for jobs right now.");
+    } else {
+      await sendText(chatId, "Link code invalid. Open JobPilot setup and try again.");
+    }
     return true;
   }
 
@@ -296,6 +335,7 @@ export async function POST(request: NextRequest) {
   }
   try {
     const update = await request.json() as TelegramUpdate;
+    if (await handleScanCommand(update)) return NextResponse.json({ ok: true });
     if (await handleStart(update)) return NextResponse.json({ ok: true });
     if (await handleCallback(update)) return NextResponse.json({ ok: true });
     return NextResponse.json({ ok: true, ignored: true });
