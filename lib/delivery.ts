@@ -10,6 +10,7 @@ type DeliveryContext = {
     company: string;
     apply_email: string | null;
     apply_url: string;
+    kind: "job" | "gig";
   };
   profile: {
     gmail_email: string | null;
@@ -25,7 +26,7 @@ async function loadDeliveryContext(matchId: string): Promise<DeliveryContext> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from("matches")
-    .select("id,apply_kind,cover_letter_text,jobs(title,company,apply_email,apply_url)")
+    .select("id,apply_kind,cover_letter_text,jobs(title,company,apply_email,apply_url,kind)")
     .eq("id", matchId)
     .single();
   if (error || !data) throw new Error(`Could not load delivery data: ${error?.message}`);
@@ -58,20 +59,21 @@ function resumeFilename(senderName: string | null): string {
   return `${(senderName ?? "Candidate").trim().replace(/[^\w-]+/g, "-")}-Resume.pdf`;
 }
 
-/** Portal jobs (no email anywhere): resume + cover letter to Telegram for manual upload. */
+/** Portal jobs/gigs (no email): resume + cover letter/proposal to Telegram for manual apply. */
 export async function deliverPortal(matchId: string) {
   const supabase = getSupabaseAdmin();
   const { coverLetter, job, profile, pdf } = await loadDeliveryContext(matchId);
   if (!profile.telegram_chat_id) throw new Error("Telegram is not linked");
+  const docLabel = job.kind === "gig" ? "Proposal" : "Cover letter";
   await sendDocument(
     profile.telegram_chat_id,
     pdf,
     resumeFilename(profile.sender_name),
-    `Original resume for ${job.title} @ ${job.company}`,
+    `Résumé for ${job.title} @ ${job.company}`,
   );
   await sendText(
     profile.telegram_chat_id,
-    `Cover letter\n\n${coverLetter}\n\nApply: ${job.apply_url}`,
+    `${docLabel}\n\n${coverLetter}\n\n${job.kind === "gig" ? "Bid here" : "Apply"}: ${job.apply_url}`,
   );
   const { error } = await supabase
     .from("matches")

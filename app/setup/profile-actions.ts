@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { extractText } from "unpdf";
 import { z } from "zod";
 import { extractResume } from "@/lib/openrouter";
-import { defaultPreferences } from "@/lib/profile";
+import { defaultGigPreferences, defaultPreferences } from "@/lib/profile";
 import { isValidSession, SESSION_COOKIE } from "@/lib/session";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
@@ -107,6 +107,61 @@ export async function saveProfile(
     const message = error instanceof z.ZodError
       ? error.issues[0]?.message ?? "Check the form values."
       : error instanceof Error ? error.message : "Could not save your profile.";
+    return { ok: false, message };
+  }
+}
+
+const gigPreferencesSchema = z.object({
+  skills: z.array(z.string()),
+  min_budget: z.number().nonnegative().nullable(),
+  engagement: z.enum(["any", "fixed", "hourly"]),
+  exclude: z.array(z.string()),
+  sources_enabled: z.array(z.enum(["freelancer", "reddit", "upwork", "rapidupwork"])),
+  match_threshold: z.number().int().min(0).max(100).nullable(),
+  rate_line: z.string().trim().max(300),
+});
+
+export async function saveGigPreferences(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await requireSetupSession();
+    const budgetRaw = String(formData.get("min_budget") ?? "").trim();
+    const thresholdRaw = String(formData.get("gig_match_threshold") ?? "").trim();
+    const parsed = gigPreferencesSchema.parse({
+      skills: list(formData.get("skills")),
+      min_budget: budgetRaw ? Number(budgetRaw) : null,
+      engagement: String(formData.get("engagement") ?? "any"),
+      exclude: list(formData.get("gig_exclude")),
+      sources_enabled: formData.getAll("gig_sources_enabled"),
+      match_threshold: thresholdRaw ? Number(thresholdRaw) : null,
+      rate_line: String(formData.get("rate_line") ?? ""),
+    });
+
+    const gig_preferences = {
+      ...defaultGigPreferences,
+      skills: parsed.skills,
+      min_budget: parsed.min_budget,
+      engagement: parsed.engagement,
+      exclude: parsed.exclude,
+      sources_enabled: parsed.sources_enabled,
+      match_threshold: parsed.match_threshold,
+      rate_line: parsed.rate_line || null,
+    };
+
+    const { error } = await getSupabaseAdmin().from("profile").upsert({
+      id: 1,
+      gig_preferences,
+    });
+    if (error) throw new Error(error.message);
+
+    revalidatePath("/setup");
+    return { ok: true, message: "Freelance preferences saved." };
+  } catch (error) {
+    const message = error instanceof z.ZodError
+      ? error.issues[0]?.message ?? "Check the form values."
+      : error instanceof Error ? error.message : "Could not save freelance preferences.";
     return { ok: false, message };
   }
 }

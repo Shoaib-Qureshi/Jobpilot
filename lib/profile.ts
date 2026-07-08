@@ -38,6 +38,17 @@ export type Preferences = {
   sources_enabled: string[];
 };
 
+// Freelance search config, kept separate from full-time job preferences.
+export type GigPreferences = {
+  skills: string[];
+  min_budget: number | null;
+  engagement: "any" | "fixed" | "hourly";
+  exclude: string[];
+  sources_enabled: string[];
+  match_threshold: number | null; // falls back to profile.match_threshold
+  rate_line: string | null; // optional availability/rate line for proposals
+};
+
 export type Profile = {
   id: number;
   resume_text: string | null;
@@ -58,6 +69,7 @@ export type Profile = {
   telegram_chat_id: string | null;
   gmail_email: string | null;
   gmail_refresh_token?: string | null;
+  gig_preferences: GigPreferences;
 };
 
 export const defaultPreferences: Preferences = {
@@ -71,10 +83,20 @@ export const defaultPreferences: Preferences = {
   sources_enabled: ["adzuna", "remotive"],
 };
 
+export const defaultGigPreferences: GigPreferences = {
+  skills: [],
+  min_budget: null,
+  engagement: "any",
+  exclude: [],
+  sources_enabled: ["reddit"],
+  match_threshold: null,
+  rate_line: null,
+};
+
 export async function loadProfile(): Promise<Profile | null> {
   const { data, error } = await getSupabaseAdmin()
     .from("profile")
-    .select("id,resume_text,resume_json,resume_file_url,preferences,sender_name,contact_details,match_threshold,daily_send_cap,telegram_chat_id,gmail_email")
+    .select("id,resume_text,resume_json,resume_file_url,preferences,gig_preferences,sender_name,contact_details,match_threshold,daily_send_cap,telegram_chat_id,gmail_email")
     .eq("id", 1)
     .maybeSingle();
 

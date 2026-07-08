@@ -81,6 +81,50 @@ function buildApplicationEmail(
   };
 }
 
+// Freelance proposal (deterministic, like buildApplicationEmail) — reads as a
+// bid, not a formal cover letter. rateLine is the optional availability/rate.
+function buildProposal(
+  profile: Profile,
+  resume: Resume,
+  gig: { title: string; company: string },
+  rateLine: string | null,
+) {
+  const safeSkills = resume.skills
+    .filter((skill) => !/\bAI\b|artificial intelligence/i.test(skill))
+    .slice(0, 8);
+  const primaryRole = resume.experience[0];
+  const proofBullet = primaryRole?.bullets.find(
+    (bullet) => !/\bAI\b|artificial intelligence|AI integration/i.test(bullet),
+  );
+  const proofLine = primaryRole
+    ? `As ${primaryRole.title} at ${primaryRole.company}, I ${proofBullet
+      ? (proofBullet.charAt(0).toLowerCase() + proofBullet.slice(1)).replace(/[.!?]+$/, "")
+      : "delivered reliable, user-focused web work"}.`
+    : "I have delivered reliable, user-focused web work across several projects.";
+  const skillsLine = safeSkills.length
+    ? `Directly relevant here: ${safeSkills.join(", ")}.`
+    : "";
+  const contact = profile.contact_details;
+  const body = [
+    `Hi,`,
+    `I'd like to help with "${gig.title}". It lines up closely with what I do, and I can start promptly.`,
+    `${proofLine} ${skillsLine}`.trim(),
+    `I'd approach this by clarifying the exact scope first, then delivering in small, reviewable milestones so you always see progress.`,
+    rateLine ? rateLine : null,
+    `Happy to share relevant work samples${contact.portfolio ? ` (${contact.portfolio})` : ""}. Looking forward to discussing the details.`,
+    [
+      profile.sender_name ?? "Freelancer",
+      contact.email,
+      contact.phone,
+      contact.portfolio ? `Portfolio: ${contact.portfolio}` : null,
+    ].filter(Boolean).join("\n"),
+  ].filter(Boolean).join("\n\n");
+  return {
+    subject: `Proposal — ${gig.title}`,
+    body,
+  };
+}
+
 function canonical(value: string | null | undefined): string {
   return (value ?? "").trim().toLowerCase();
 }
@@ -151,12 +195,12 @@ export async function generateTailoredApplication(matchId: string) {
     const [profile, matchResult] = await Promise.all([
       supabase
         .from("profile")
-        .select("id,resume_text,resume_json,resume_file_url,preferences,sender_name,contact_details,match_threshold,daily_send_cap,telegram_chat_id")
+        .select("id,resume_text,resume_json,resume_file_url,preferences,gig_preferences,sender_name,contact_details,match_threshold,daily_send_cap,telegram_chat_id")
         .eq("id", 1)
         .single(),
       supabase
         .from("matches")
-        .select("id,status,jobs(title,company,description)")
+        .select("id,status,jobs(title,company,description,kind)")
         .eq("id", matchId)
         .single(),
     ]);
@@ -169,8 +213,13 @@ export async function generateTailoredApplication(matchId: string) {
       title: string;
       company: string;
       description: string;
+      kind: "job" | "gig";
     };
-    const coverLetter = buildApplicationEmail(typedProfile, baseResume, job);
+    // Gigs get a freelance proposal; jobs get a cover letter. Both are stored in
+    // cover_letter_text so delivery is identical.
+    const coverLetter = job.kind === "gig"
+      ? buildProposal(typedProfile, baseResume, job, typedProfile.gig_preferences?.rate_line ?? null)
+      : buildApplicationEmail(typedProfile, baseResume, job);
     const path = typedProfile.resume_file_url;
     if (!path) throw new Error("Original uploaded resume is unavailable");
 

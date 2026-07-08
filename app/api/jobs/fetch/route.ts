@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     if (!profile) {
       return NextResponse.json({ error: "Complete setup before fetching jobs." }, { status: 409 });
     }
-    const report = await fetchAndStoreJobs(profile.preferences, 40);
+    const report = await fetchAndStoreJobs(profile.preferences, profile.gig_preferences, { limit: 40 });
     return NextResponse.json({ status: "ok", ...report });
   } catch (error) {
     return NextResponse.json(

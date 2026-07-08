@@ -44,6 +44,8 @@ type MatchWithJob = {
     location: string;
     source: string;
     apply_url: string;
+    kind: "job" | "gig";
+    salary: string | null;
   };
 };
 
@@ -51,13 +53,16 @@ export async function sendMatch(
   chatId: string,
   match: MatchWithJob,
 ): Promise<string> {
+  const isGig = match.jobs.kind === "gig";
+  const kindTag = isGig ? "🧩 Gig" : "💼 Job";
   const icon = match.apply_kind === "email" ? "✉️ email-apply" : "🔗 portal/manual";
   const text = [
-    `<b>Match ${match.score}/100 — ${escapeHtml(match.jobs.title)} @ ${escapeHtml(match.jobs.company)}</b>`,
-    `📍 ${escapeHtml(match.jobs.location || "Location not listed")} · via ${escapeHtml(match.jobs.source)}`,
+    `${kindTag} · <b>Match ${match.score}/100 — ${escapeHtml(match.jobs.title)} @ ${escapeHtml(match.jobs.company)}</b>`,
+    `📍 ${escapeHtml(match.jobs.location || "Location not listed")} · via ${escapeHtml(match.jobs.source)}`
+      + (match.jobs.salary ? ` · 💰 ${escapeHtml(match.jobs.salary)}` : ""),
     `<b>Why:</b> ${escapeHtml(match.reasoning)}`,
     `<b>Apply path:</b> ${icon}`,
-    `<a href="${escapeHtml(match.jobs.apply_url)}">Open job listing</a>`,
+    `<a href="${escapeHtml(match.jobs.apply_url)}">${isGig ? "Open gig" : "Open job listing"}</a>`,
   ].join("\n");
   const result = await telegramCall<{ message_id: number }>("sendMessage", {
     chat_id: chatId,
@@ -143,7 +148,7 @@ export async function notifyPendingMatches(matchIds: string[], chatId: string) {
   if (!matchIds.length) return { notified: 0, failed: 0 };
   const { data, error } = await getSupabaseAdmin()
     .from("matches")
-    .select("id,score,reasoning,apply_kind,jobs(title,company,location,source,apply_url)")
+    .select("id,score,reasoning,apply_kind,jobs(title,company,location,source,apply_url,kind,salary)")
     .in("id", matchIds)
     .eq("status", "pending");
   if (error) throw new Error(`Could not load Telegram matches: ${error.message}`);

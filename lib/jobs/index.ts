@@ -1,11 +1,15 @@
-import type { Preferences } from "@/lib/profile";
+import type { GigPreferences, Preferences } from "@/lib/profile";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { adzunaAdapter } from "./adapters/adzuna";
+import { freelancerAdapter } from "./adapters/freelancer";
 import { joobleAdapter } from "./adapters/jooble";
 import { jsearchAdapter } from "./adapters/jsearch";
+import { rapidUpworkAdapter } from "./adapters/rapidupwork";
+import { redditAdapter } from "./adapters/reddit";
 import { remotiveAdapter } from "./adapters/remotive";
 import { remoteOkAdapter } from "./adapters/remoteok";
-import { jobSources, type JobAdapter, type JobSource, type StoredJob } from "./types";
+import { upworkAdapter } from "./adapters/upwork";
+import { allSources, type JobAdapter, type JobKind, type JobSource, type StoredJob } from "./types";
 import { withDedupeHash } from "./utils";
 
 const adapters: Record<JobSource, JobAdapter> = {
@@ -14,6 +18,10 @@ const adapters: Record<JobSource, JobAdapter> = {
   remotive: remotiveAdapter,
   remoteok: remoteOkAdapter,
   jsearch: jsearchAdapter,
+  freelancer: freelancerAdapter,
+  reddit: redditAdapter,
+  upwork: upworkAdapter,
+  rapidupwork: rapidUpworkAdapter,
 };
 
 export type FetchReport = {
@@ -24,21 +32,56 @@ export type FetchReport = {
   sources: Array<{ source: JobSource; fetched: number; error?: string }>;
 };
 
+// Gig adapters share the Preferences shape: skills become the search `titles`
+// and `keywords_nice`, min budget becomes `min_salary`.
+function gigToPreferences(gig: GigPreferences): Preferences {
+  return {
+    titles: gig.skills,
+    locations: [],
+    remote_only: true,
+    min_salary: gig.min_budget,
+    keywords_must: [],
+    keywords_nice: gig.skills,
+    exclude: gig.exclude,
+    sources_enabled: gig.sources_enabled,
+  };
+}
+
 export async function fetchAndStoreJobs(
   preferences: Preferences,
-  limit = 40,
+  gigPreferences: GigPreferences,
+  options: { only?: JobKind; limit?: number } = {},
 ): Promise<FetchReport> {
-  const enabled = preferences.sources_enabled
-    .filter((source): source is JobSource => jobSources.includes(source as JobSource));
+  const limit = options.limit ?? 40;
+  const gigPrefs = gigToPreferences(gigPreferences);
 
-  const results = await Promise.all(enabled.map(async (source) => {
+  // Build (source, preferences) pairs for every enabled, kind-matching source.
+  const tasks: Array<{ source: JobSource; prefs: Preferences }> = [];
+  if (options.only !== "gig") {
+    for (const source of preferences.sources_enabled) {
+      if (allSources.includes(source as JobSource) && adapters[source as JobSource]?.kind === "job") {
+        tasks.push({ source: source as JobSource, prefs: preferences });
+      }
+    }
+  }
+  if (options.only !== "job") {
+    for (const source of gigPreferences.sources_enabled) {
+      if (allSources.includes(source as JobSource) && adapters[source as JobSource]?.kind === "gig") {
+        tasks.push({ source: source as JobSource, prefs: gigPrefs });
+      }
+    }
+  }
+
+  const results = await Promise.all(tasks.map(async ({ source, prefs }) => {
     const adapter = adapters[source];
     if (!adapter.isConfigured()) {
       return { source, fetched: 0, error: "Not configured", jobs: [] as StoredJob[] };
     }
     try {
-      const jobs = await adapter.fetch(preferences);
-      return { source, fetched: jobs.length, error: undefined, jobs: jobs.map(withDedupeHash) };
+      const jobs = await adapter.fetch(prefs);
+      // Stamp kind from the adapter so every stored row is correctly tagged.
+      const stamped = jobs.map((job) => withDedupeHash({ ...job, kind: adapter.kind }));
+      return { source, fetched: stamped.length, error: undefined, jobs: stamped };
     } catch (error) {
       return {
         source,

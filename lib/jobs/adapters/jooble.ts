@@ -5,6 +5,7 @@ type JoobleResponse = { jobs?: Array<Record<string, unknown>> };
 
 export const joobleAdapter: JobAdapter = {
   source: "jooble",
+  kind: "job",
   isConfigured: () => Boolean(process.env.JOOBLE_API_KEY),
   async fetch(preferences) {
     const key = process.env.JOOBLE_API_KEY;

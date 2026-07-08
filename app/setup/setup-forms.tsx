@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { Profile } from "@/lib/profile";
 import {
+  saveGigPreferences,
   saveProfile,
   uploadResume,
 } from "./profile-actions";
@@ -17,6 +18,13 @@ const sourceOptions = [
   ["remoteok", "RemoteOK"],
   ["jooble", "Jooble"],
   ["jsearch", "JSearch"],
+] as const;
+
+const gigSourceOptions = [
+  ["freelancer", "Freelancer.com (needs token)"],
+  ["reddit", "Reddit r/forhire (needs app)"],
+  ["upwork", "Upwork (needs token)"],
+  ["rapidupwork", "RapidAPI Upwork (needs key)"],
 ] as const;
 
 function Feedback({ state }: { state: typeof initialActionState }) {
@@ -42,7 +50,9 @@ export function SetupForms({
 }) {
   const [resumeState, resumeAction] = useActionState(uploadResume, initialActionState);
   const [profileState, profileAction] = useActionState(saveProfile, initialActionState);
+  const [gigState, gigAction] = useActionState(saveGigPreferences, initialActionState);
   const preferences = profile?.preferences;
+  const gig = profile?.gig_preferences;
   const contact = profile?.contact_details ?? {};
   const csv = (values?: string[]) => values?.join(", ") ?? "";
 
@@ -120,6 +130,42 @@ export function SetupForms({
       <section className="setup-panel">
         <div className="panel-heading">
           <span className="step-number">03</span>
+          <div><h2>Freelance gigs</h2><p>Separate skills and budget for freelance hunts. Send /gigs in Telegram to run on demand.</p></div>
+        </div>
+        <form action={gigAction} className="profile-form">
+          <label className="field"><span>Freelance skills</span><input defaultValue={csv(gig?.skills)} name="skills" placeholder="WordPress, React, Landing pages" /></label>
+          <div className="form-grid two">
+            <label className="field"><span>Minimum budget</span><input defaultValue={gig?.min_budget ?? ""} min="0" name="min_budget" type="number" /></label>
+            <label className="field"><span>Engagement</span>
+              <select defaultValue={gig?.engagement ?? "any"} name="engagement">
+                <option value="any">Any</option>
+                <option value="fixed">Fixed price</option>
+                <option value="hourly">Hourly</option>
+              </select>
+            </label>
+          </div>
+          <label className="field"><span>Exclude terms</span><input defaultValue={csv(gig?.exclude)} name="gig_exclude" placeholder="contest, unpaid" /></label>
+          <label className="field"><span>Rate / availability line (added to proposals)</span><input defaultValue={gig?.rate_line ?? ""} name="rate_line" placeholder="Available ~20 hrs/week; typical rate ₹1,500/hr." /></label>
+          <fieldset>
+            <legend>Gig sources</legend>
+            <div className="checks">
+              {gigSourceOptions.map(([value, label]) => (
+                <label className="check" key={value}>
+                  <input defaultChecked={(gig?.sources_enabled ?? ["reddit"]).includes(value)} name="gig_sources_enabled" type="checkbox" value={value} />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="field"><span>Gig match threshold (blank = use job threshold)</span><input defaultValue={gig?.match_threshold ?? ""} max="100" min="0" name="gig_match_threshold" type="number" /></label>
+          <Feedback state={gigState} />
+          <SubmitButton label="Save freelance preferences" pendingLabel="Saving…" />
+        </form>
+      </section>
+
+      <section className="setup-panel">
+        <div className="panel-heading">
+          <span className="step-number">04</span>
           <div><h2>Telegram approvals</h2><p>Link your private chat to receive matches and use Approve/Reject buttons.</p></div>
         </div>
         {profile?.telegram_chat_id ? (
@@ -139,7 +185,7 @@ export function SetupForms({
 
       <section className="setup-panel">
         <div className="panel-heading">
-          <span className="step-number">04</span>
+          <span className="step-number">05</span>
           <div><h2>Gmail delivery</h2><p>Send approved email applications from your own Gmail account.</p></div>
         </div>
         {profile?.gmail_email ? (

@@ -19,6 +19,7 @@ export async function POST(request: NextRequest) {
     const report = await scorePendingJobs({
       resume: profile.resume_json,
       preferences: profile.preferences,
+      gigPreferences: profile.gig_preferences,
       threshold: profile.match_threshold,
       limit: 40,
     });

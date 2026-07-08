@@ -7,6 +7,7 @@ type RemotiveResponse = {
 
 export const remotiveAdapter: JobAdapter = {
   source: "remotive",
+  kind: "job",
   isConfigured: () => true,
   async fetch(preferences) {
     const queries = preferences.titles.length ? preferences.titles.slice(0, 3) : [""];

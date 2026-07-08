@@ -6,6 +6,7 @@ type JSearchResponse = { data?: { jobs?: Array<Record<string, unknown>> } };
 
 export const jsearchAdapter: JobAdapter = {
   source: "jsearch",
+  kind: "job",
   isConfigured: () => Boolean(process.env.RAPIDAPI_KEY),
   async fetch(preferences) {
     const key = process.env.RAPIDAPI_KEY;

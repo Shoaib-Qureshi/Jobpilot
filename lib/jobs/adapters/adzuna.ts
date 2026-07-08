@@ -5,6 +5,7 @@ type AdzunaResponse = { results?: Array<Record<string, unknown>> };
 
 export const adzunaAdapter: JobAdapter = {
   source: "adzuna",
+  kind: "job",
   isConfigured: () => Boolean(process.env.ADZUNA_APP_ID && process.env.ADZUNA_APP_KEY),
   async fetch(preferences) {
     const appId = process.env.ADZUNA_APP_ID;

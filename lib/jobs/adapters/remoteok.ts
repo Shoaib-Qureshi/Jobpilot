@@ -3,6 +3,7 @@ import { dateOnly, fetchJson, findEmail, plainText } from "../utils";
 
 export const remoteOkAdapter: JobAdapter = {
   source: "remoteok",
+  kind: "job",
   isConfigured: () => true,
   async fetch(preferences) {
     const payload = await fetchJson<Array<Record<string, unknown>>>(

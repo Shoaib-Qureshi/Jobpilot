@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { NormalizedJob, StoredJob } from "./types";
+import type { JobKind, NormalizedJob, StoredJob } from "./types";
 
 export function plainText(value: unknown): string {
   return String(value ?? "")
@@ -33,7 +33,7 @@ export function findEmail(value: string): string | null {
   return hiring ?? usable[0] ?? null;
 }
 
-export function withDedupeHash(job: NormalizedJob): StoredJob {
+export function withDedupeHash(job: NormalizedJob & { kind: JobKind }): StoredJob {
   // Source is deliberately excluded so the same posting surfaced by two
   // aggregators (e.g. Adzuna and JSearch) stores and notifies only once.
   const identity = [job.company, job.title, job.location]

@@ -6,6 +6,7 @@ create table if not exists public.profile (
   resume_json jsonb,
   resume_file_url text,
   preferences jsonb not null default '{"titles":[],"locations":[],"remote_only":false,"min_salary":null,"keywords_must":[],"keywords_nice":[],"exclude":[],"sources_enabled":["adzuna","remotive"]}'::jsonb,
+  gig_preferences jsonb not null default '{"skills":[],"min_budget":null,"engagement":"any","exclude":[],"sources_enabled":["reddit"],"match_threshold":null,"rate_line":null}'::jsonb,
   sender_name text,
   contact_details jsonb not null default '{}'::jsonb,
   gmail_email text,
@@ -19,7 +20,8 @@ create table if not exists public.profile (
 
 create table if not exists public.jobs (
   id uuid primary key default gen_random_uuid(),
-  source text not null check (source in ('adzuna','jooble','remotive','remoteok','jsearch')),
+  source text not null check (source in ('adzuna','jooble','remotive','remoteok','jsearch','freelancer','reddit','upwork','rapidupwork')),
+  kind text not null default 'job' check (kind in ('job','gig')),
   source_job_id text,
   title text not null,
   company text not null,
@@ -39,6 +41,7 @@ create table if not exists public.jobs (
 -- Upgrade path for databases created before these columns existed.
 alter table public.jobs add column if not exists scored_at timestamptz;
 alter table public.jobs add column if not exists employer_website text;
+alter table public.jobs add column if not exists kind text not null default 'job';
 
 create table if not exists public.matches (
   id uuid primary key default gen_random_uuid(),
