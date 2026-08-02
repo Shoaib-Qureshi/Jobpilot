@@ -33,6 +33,7 @@ export const remoteOkAdapter: JobAdapter = {
           apply_url: String(raw.apply_url ?? raw.url ?? ""),
           salary: [raw.salary_min, raw.salary_max].filter(Boolean).join("–") || null,
           posted_date: dateOnly(raw.date ?? raw.epoch),
+          kind: /contract|freelance/i.test(`${raw.position} ${tags}`) ? "gig" : undefined,
           _search: `${raw.position} ${description} ${tags}`.toLowerCase(),
         } as NormalizedJob & { _search: string };
       })

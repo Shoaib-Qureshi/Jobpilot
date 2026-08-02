@@ -80,7 +80,8 @@ export async function fetchAndStoreJobs(
     try {
       const jobs = await adapter.fetch(prefs);
       // Stamp kind from the adapter so every stored row is correctly tagged.
-      const stamped = jobs.map((job) => withDedupeHash({ ...job, kind: adapter.kind }));
+      // Respect a per-job kind (feeds tag contract/freelance as gigs); else the adapter's.
+      const stamped = jobs.map((job) => withDedupeHash({ ...job, kind: job.kind ?? adapter.kind }));
       return { source, fetched: stamped.length, error: undefined, jobs: stamped };
     } catch (error) {
       return {

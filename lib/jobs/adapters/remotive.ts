@@ -34,6 +34,7 @@ export const remotiveAdapter: JobAdapter = {
         apply_url: String(raw.url ?? ""),
         salary: plainText(raw.salary) || null,
         posted_date: dateOnly(raw.publication_date),
+        kind: /contract|freelance/i.test(String(raw.job_type ?? "")) ? "gig" : undefined,
       };
     }).filter((job) => Boolean(job.apply_url && job.description));
   },
