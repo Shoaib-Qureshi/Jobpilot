@@ -118,7 +118,19 @@ export async function fetchAndStoreJobs(
     return { fetched: collected.length, inserted: 0, skipped: collected.length, inserted_job_ids: [], sources: sourceReports };
   }
 
-  const { data, error } = await getSupabaseAdmin()
+  const supabase = getSupabaseAdmin();
+
+  // Re-tag stored rows the feed now recognizes as gigs (they were inserted as
+  // 'job' before gig-tagging existed) and re-queue them for gig scoring.
+  const gigHashes = unique.filter((job) => job.kind === "gig").map((job) => job.dedupe_hash);
+  if (gigHashes.length) {
+    await supabase.from("jobs")
+      .update({ kind: "gig", scored_at: null })
+      .in("dedupe_hash", gigHashes)
+      .neq("kind", "gig");
+  }
+
+  const { data, error } = await supabase
     .from("jobs")
     .upsert(unique, { onConflict: "dedupe_hash", ignoreDuplicates: true })
     .select("id");
