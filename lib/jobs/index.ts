@@ -70,6 +70,13 @@ export async function fetchAndStoreJobs(
         tasks.push({ source: source as JobSource, prefs: gigPrefs });
       }
     }
+    // Free feeds also carry contract/freelance listings (tagged kind=gig per
+    // job). Pull them for gig-only runs so /gigs isn't empty. No quota cost.
+    if (options.only === "gig") {
+      for (const source of ["remotive", "remoteok"] as const) {
+        tasks.push({ source, prefs: preferences });
+      }
+    }
   }
 
   const results = await Promise.all(tasks.map(async ({ source, prefs }) => {
@@ -96,7 +103,9 @@ export async function fetchAndStoreJobs(
   const sourceReports: FetchReport["sources"] = results.map(({ source, fetched, error }) =>
     error ? { source, fetched, error } : { source, fetched },
   );
-  const collected: StoredJob[] = results.flatMap((result) => result.jobs);
+  const collected: StoredJob[] = results
+    .flatMap((result) => result.jobs)
+    .filter((job) => !options.only || job.kind === options.only);
 
   // Store every unique job (inserting rows is cheap; the expensive LLM scoring
   // has its own per-run cap and drains the backlog across runs). The limit
