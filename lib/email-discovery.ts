@@ -25,6 +25,43 @@ export function companyWebsite(job: { employer_website?: string | null; apply_ur
 }
 
 /**
+ * Rendered HTML of a page, or null if unreachable / not HTML.
+ * With CONTEXT_DEV_API_KEY set, Context.dev does the fetch (JS rendering +
+ * anti-bot, 1 credit/page, 1,000 free/month); any failure there falls back
+ * to a plain fetch so discovery never gets worse than before.
+ */
+async function fetchPageHtml(url: string): Promise<string | null> {
+  const key = process.env.CONTEXT_DEV_API_KEY;
+  if (key) {
+    try {
+      const response = await fetch("https://api.context.dev/v1/web/scrape", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ url, formats: { html: true } }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      const payload = await response.json() as { html?: { success?: boolean; data?: string } };
+      if (response.ok && payload.html?.success && payload.html.data) {
+        return payload.html.data.slice(0, 2_000_000);
+      }
+    } catch {
+      // Credits spent / timeout — plain fetch below.
+    }
+  }
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "text/html", "User-Agent": "JobPilot/0.1 (+personal job search)" },
+      redirect: "follow",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok || !(response.headers.get("content-type") ?? "").includes("text/html")) return null;
+    return (await response.text()).slice(0, 2_000_000);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Hunter.io domain search (free tier: 60 req/month) — only hiring/contact
  * role addresses (careers@, jobs@, hello@…); billing@/support@ and people
  * are dropped so an application never lands in the wrong inbox.
@@ -71,28 +108,14 @@ export async function discoverHiringEmail(
   const pages = ["", "/careers", "/contact", "/contact-us", "/about", "/jobs"];
   const found = new Set<string>();
   for (const page of pages) {
-    try {
-      const response = await fetch(`${origin}${page}`, {
-        headers: {
-          Accept: "text/html",
-          "User-Agent": "JobPilot/0.1 (+personal job search)",
-        },
-        redirect: "follow",
-        signal: AbortSignal.timeout(8_000),
-      });
-      if (!response.ok) continue;
-      const contentType = response.headers.get("content-type") ?? "";
-      if (!contentType.includes("text/html")) continue;
-      const html = (await response.text()).slice(0, 500_000);
-      for (const raw of html.match(EMAIL_PATTERN) ?? []) {
-        const email = raw.toLowerCase();
-        if (!BLOCKED.test(email)) found.add(email);
-      }
-      // A hiring-specific address is as good as it gets; stop fetching.
-      if ([...found].some((email) => PREFERRED_PREFIX.test(email))) break;
-    } catch {
-      // Page unreachable — try the next one.
+    const html = await fetchPageHtml(`${origin}${page}`);
+    if (!html) continue;
+    for (const raw of html.match(EMAIL_PATTERN) ?? []) {
+      const email = raw.toLowerCase();
+      if (!BLOCKED.test(email)) found.add(email);
     }
+    // A hiring-specific address is as good as it gets; stop fetching.
+    if ([...found].some((email) => PREFERRED_PREFIX.test(email))) break;
   }
 
   const companyDomain = registrableDomain(host);
