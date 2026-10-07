@@ -44,6 +44,7 @@ type MatchWithJob = {
     location: string;
     source: string;
     apply_url: string;
+    apply_email: string | null;
     kind: "job" | "gig";
     salary: string | null;
   };
@@ -55,7 +56,9 @@ export async function sendMatch(
 ): Promise<string> {
   const isGig = match.jobs.kind === "gig";
   const kindTag = isGig ? "🧩 Gig" : "💼 Job";
-  const icon = match.apply_kind === "email" ? "✉️ email-apply" : "🔗 portal/manual";
+  const icon = match.apply_kind === "email"
+    ? `✉️ email-apply → ${escapeHtml(match.jobs.apply_email ?? "")}`
+    : "🔗 portal/manual";
   const text = [
     `${kindTag} · <b>Match ${match.score}/100 — ${escapeHtml(match.jobs.title)} @ ${escapeHtml(match.jobs.company)}</b>`,
     `📍 ${escapeHtml(match.jobs.location || "Location not listed")} · via ${escapeHtml(match.jobs.source)}`
@@ -148,7 +151,7 @@ export async function notifyPendingMatches(matchIds: string[], chatId: string) {
   if (!matchIds.length) return { notified: 0, failed: 0 };
   const { data, error } = await getSupabaseAdmin()
     .from("matches")
-    .select("id,score,reasoning,apply_kind,jobs(title,company,location,source,apply_url,kind,salary)")
+    .select("id,score,reasoning,apply_kind,jobs(title,company,location,source,apply_url,apply_email,kind,salary)")
     .in("id", matchIds)
     .eq("status", "pending");
   if (error) throw new Error(`Could not load Telegram matches: ${error.message}`);

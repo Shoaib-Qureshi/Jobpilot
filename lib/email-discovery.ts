@@ -1,6 +1,7 @@
 import { getSupabaseAdmin } from "./supabase";
 
-const PREFERRED_PREFIX = /^(careers?|jobs?|hr|hiring|recruit(ing|ment|er)?|talent)@/i;
+// careers@, jobs-us@, talent.acquisition@, recruiting@, hr.india@ — but not hrvoje@.
+const PREFERRED_PREFIX = /^(careers?|jobs?|hiring|recruit|talent|apply|applications?|resumes?)[\w.-]*@|^hr([._-][\w.-]*)?@/i;
 const ACCEPTABLE_PREFIX = /^(contact(us)?|hello|info|admin|office|mail|enquir(y|ies))@/i;
 const BLOCKED = /(no-?reply|donotreply|example\.|sentry|wixpress|cloudflare|godaddy|@[^@]*\.(png|jpe?g|gif|webp|svg|css|js)$)/i;
 const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9][A-Z0-9.-]*\.[A-Z]{2,}\b/gi;
@@ -19,6 +20,38 @@ export function companyWebsite(job: { employer_website?: string | null; apply_ur
   try {
     const url = new URL(job.apply_url);
     return AGGREGATOR_HOST.test(url.hostname) ? null : url.origin;
+  } catch {
+    return null;
+  }
+}
+
+// "Acme Corp Ltd." → "acmecorp": legal suffixes and punctuation don't identify a company.
+function normalizeName(name: string): string {
+  return name.toLowerCase()
+    .replace(/\b(inc|llc|ltd|limited|corp|corporation|co|gmbh|pvt|private|plc|sa|ag|bv)\b/g, "")
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+/**
+ * Company name → website via Context.dev brand search (1 credit). The index is
+ * fuzzy ("Fig" → Figma), so only an exact normalized-name match is trusted;
+ * among several, the exact-case one wins (RealResponse → .com, not .com.au).
+ */
+export async function resolveCompanyWebsite(company: string): Promise<string | null> {
+  const key = process.env.CONTEXT_DEV_API_KEY;
+  const wanted = normalizeName(company);
+  if (!key || wanted.length < 3 || /unknown|confidential|^hnuser/.test(wanted)) return null;
+  try {
+    const params = new URLSearchParams({ query: company.slice(0, 100) });
+    const response = await fetch(`https://api.context.dev/v1/brand/search?${params}`, {
+      headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as { results?: Array<{ name: string; domain: string }> };
+    const matches = (payload.results ?? []).filter((brand) => normalizeName(brand.name) === wanted);
+    const best = matches.find((brand) => brand.name === company) ?? matches[0];
+    return best ? `https://${best.domain}` : null;
   } catch {
     return null;
   }
@@ -105,7 +138,7 @@ export async function discoverHiringEmail(
     return null;
   }
 
-  const pages = ["", "/careers", "/contact", "/contact-us", "/about", "/jobs"];
+  const pages = ["", "/careers", "/jobs", "/contact", "/contact-us"];
   const found = new Set<string>();
   for (const page of pages) {
     const html = await fetchPageHtml(`${origin}${page}`);
@@ -137,22 +170,30 @@ export async function discoverHiringEmail(
  * Telegram card is labelled ✉️ honestly and Approve goes straight to a draft.
  * Returns how many matches were upgraded to email-apply.
  */
-export async function enrichMatchEmails(matchIds: string[], limit = 12): Promise<number> {
+export async function enrichMatchEmails(matchIds: string[], limit = 10): Promise<number> {
   if (!matchIds.length) return 0;
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from("matches")
-    .select("id,job_id,jobs(apply_email,apply_url,employer_website)")
+    .select("id,job_id,jobs(company,apply_email,apply_url,employer_website)")
     .in("id", matchIds)
     .eq("apply_kind", "portal")
+    .order("score", { ascending: false })
     .limit(limit);
   const candidates = (data ?? []).map((row) => ({
     ...row,
-    job: row.jobs as unknown as { apply_email: string | null; apply_url: string; employer_website: string | null },
-  })).filter((row) => !row.job.apply_email && companyWebsite(row.job));
+    job: row.jobs as unknown as { company: string; apply_email: string | null; apply_url: string; employer_website: string | null },
+  })).filter((row) => !row.job.apply_email);
 
+  // ponytail: ≤10 companies/run × (1 lookup + ≤5 pages) keeps Context.dev's
+  // 1,000 free credits/month; raise the cap if the plan grows.
   const results = await Promise.all(candidates.map(async (row) => {
-    const email = await discoverHiringEmail(companyWebsite(row.job));
+    const website = companyWebsite(row.job) ?? await resolveCompanyWebsite(row.job.company);
+    if (!website) return false;
+    if (!row.job.employer_website) {
+      await supabase.from("jobs").update({ employer_website: website }).eq("id", row.job_id);
+    }
+    const email = await discoverHiringEmail(website);
     if (!email) return false;
     await supabase.from("jobs").update({ apply_email: email }).eq("id", row.job_id);
     await supabase.from("matches").update({ apply_kind: "email" }).eq("id", row.id);
