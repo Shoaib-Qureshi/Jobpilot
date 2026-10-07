@@ -5,7 +5,7 @@ import {
   saveApplicationDraft,
   sendApplicationEmail,
 } from "@/lib/delivery";
-import { discoverHiringEmail } from "@/lib/email-discovery";
+import { companyWebsite, discoverHiringEmail } from "@/lib/email-discovery";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { runScan } from "@/lib/scan";
 import { generateTailoredApplication } from "@/lib/tailoring";
@@ -282,8 +282,8 @@ async function handleCallback(update: TelegramUpdate) {
     // get one chance at discovery on the company's own website.
     let recipient = job.apply_email;
     let discovered = false;
-    if (!recipient && job.employer_website) {
-      recipient = await discoverHiringEmail(job.employer_website);
+    if (!recipient && companyWebsite(job)) {
+      recipient = await discoverHiringEmail(companyWebsite(job));
       if (recipient) {
         discovered = true;
         await supabase.from("jobs").update({ apply_email: recipient }).eq("id", match.job_id);

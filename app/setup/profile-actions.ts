@@ -40,7 +40,7 @@ const preferencesSchema = z.object({
   keywords_must: z.array(z.string()),
   keywords_nice: z.array(z.string()),
   exclude: z.array(z.string()),
-  sources_enabled: z.array(z.enum(["adzuna", "jooble", "remotive", "remoteok", "jsearch"])).min(1),
+  sources_enabled: z.array(z.enum(["adzuna", "jooble", "remotive", "remoteok", "jsearch", "hn"])).min(1),
   match_threshold: z.number().int().min(0).max(100),
   daily_send_cap: z.number().int().min(0).max(100),
 });

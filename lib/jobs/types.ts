@@ -1,6 +1,6 @@
 import type { Preferences } from "@/lib/profile";
 
-export const jobSources = ["adzuna", "jooble", "remotive", "remoteok", "jsearch"] as const;
+export const jobSources = ["adzuna", "jooble", "remotive", "remoteok", "jsearch", "hn"] as const;
 export const gigSources = ["freelancer", "reddit", "upwork", "rapidupwork"] as const;
 export const allSources = [...jobSources, ...gigSources] as const;
 export type JobSource = (typeof allSources)[number];

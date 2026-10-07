@@ -18,6 +18,7 @@ const sourceOptions = [
   ["remoteok", "RemoteOK"],
   ["jooble", "Jooble"],
   ["jsearch", "JSearch"],
+  ["hn", "HN Who is hiring"],
 ] as const;
 
 const gigSourceOptions = [

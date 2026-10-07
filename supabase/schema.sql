@@ -20,7 +20,7 @@ create table if not exists public.profile (
 
 create table if not exists public.jobs (
   id uuid primary key default gen_random_uuid(),
-  source text not null check (source in ('adzuna','jooble','remotive','remoteok','jsearch','freelancer','reddit','upwork','rapidupwork')),
+  source text not null check (source in ('adzuna','jooble','remotive','remoteok','jsearch','hn','freelancer','reddit','upwork','rapidupwork')),
   kind text not null default 'job' check (kind in ('job','gig')),
   source_job_id text,
   title text not null,

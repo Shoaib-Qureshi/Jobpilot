@@ -2,6 +2,7 @@ import type { GigPreferences, Preferences } from "@/lib/profile";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { adzunaAdapter } from "./adapters/adzuna";
 import { freelancerAdapter } from "./adapters/freelancer";
+import { hnAdapter } from "./adapters/hn";
 import { joobleAdapter } from "./adapters/jooble";
 import { jsearchAdapter } from "./adapters/jsearch";
 import { rapidUpworkAdapter } from "./adapters/rapidupwork";
@@ -18,6 +19,7 @@ const adapters: Record<JobSource, JobAdapter> = {
   remotive: remotiveAdapter,
   remoteok: remoteOkAdapter,
   jsearch: jsearchAdapter,
+  hn: hnAdapter,
   freelancer: freelancerAdapter,
   reddit: redditAdapter,
   upwork: upworkAdapter,
@@ -73,7 +75,7 @@ export async function fetchAndStoreJobs(
     // Free feeds also carry contract/freelance listings (tagged kind=gig per
     // job). Pull them for gig-only runs so /gigs isn't empty. No quota cost.
     if (options.only === "gig") {
-      for (const source of ["remotive", "remoteok"] as const) {
+      for (const source of ["remotive", "remoteok", "hn"] as const) {
         tasks.push({ source, prefs: preferences });
       }
     }

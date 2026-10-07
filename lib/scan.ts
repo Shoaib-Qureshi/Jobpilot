@@ -1,3 +1,4 @@
+import { enrichMatchEmails } from "./email-discovery";
 import { fetchAndStoreJobs, type FetchReport } from "./jobs";
 import type { JobKind } from "./jobs/types";
 import { loadProfile } from "./profile";
@@ -34,6 +35,8 @@ export async function runScan(options: { only?: JobKind } = {}): Promise<ScanRes
     only: options.only,
     limit: 40,
   });
+  // Portal matches get a hiring-email lookup before the card goes out.
+  await enrichMatchEmails(scoringReport.match_ids).catch(() => 0);
   const telegramReport = profile.telegram_chat_id
     ? await notifyPendingMatches(scoringReport.match_ids, profile.telegram_chat_id)
     : { notified: 0, failed: 0, skipped: "Telegram is not linked" };
