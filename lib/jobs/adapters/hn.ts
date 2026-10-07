@@ -63,6 +63,12 @@ export const hnAdapter: JobAdapter = {
         if (!wanted(text)) return null;
         // Convention: "Company | Role | Location | Type | …" as the first paragraph.
         const header = plainText(String(hit.comment_text).split(/<p>|<br/i)[0]).slice(0, 300);
+        const remote = /remote/i.test(header);
+        // Location gate (HN can't be queried): remote-only wants remote posts;
+        // otherwise a post must be remote or name one of the user's cities.
+        const cities = preferences.locations.map((loc) => loc.trim().toLowerCase()).filter((loc) => loc && loc !== "remote");
+        const inCity = cities.some((city) => header.toLowerCase().includes(city));
+        if (!remote && (preferences.remote_only || (cities.length && !inCity))) return null;
         const site = header.match(/https?:\/\/[^\s|)]+/)?.[0] ?? null;
         const parts = header.split("|").map((part) => part.replace(/\(\s*https?:\/\/[^\s)]+\s*\)|https?:\/\/\S+/g, "").trim()).filter(Boolean);
         return {
@@ -72,7 +78,7 @@ export const hnAdapter: JobAdapter = {
           title: parts[1] ?? header.slice(0, 120),
           company: parts[0] || `HN user ${hit.author ?? ""}`.trim(),
           location: parts.slice(2).find((part) => !/^(full|part)[- ]?time|^contract|^remote$/i.test(part)) ?? "",
-          remote: /remote/i.test(header),
+          remote,
           description: text,
           apply_email: findEmail(text),
           apply_url: `https://news.ycombinator.com/item?id=${hit.objectID}`,
